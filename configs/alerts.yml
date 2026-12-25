@@ -1,0 +1,12 @@
+groups:
+  - name: credit_scoring_monitoring
+    rules:
+      - alert: CreditScoringF1Dropped
+        expr: credit_scoring_f1 < 0.78
+        for: 1m
+        labels:
+          severity: warning
+          team: data_science
+        annotations:
+          summary: "F1 кредитной модели упал ниже порога 0.78"
+          description: "Текущий F1 Score: {{ $value | printf \"%.4f\" }}."

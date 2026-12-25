@@ -1,0 +1,16 @@
+# окружения и кеши
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# IDE
+.idea/
+.vscode/
+# артефакты обучения и прогонов
+catboost_info/
+outputs/
+*.bak
+scripts/*.bak.py
+prometheus.PNG

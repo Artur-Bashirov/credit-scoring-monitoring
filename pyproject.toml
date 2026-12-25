@@ -1,0 +1,40 @@
+[tool.poetry]
+name = "credit-monitoring-v2"
+version = "0.1.0"
+description = "Мониторинг ML-модели кредитного скоринга (вариант 2): дрейф по age, fairness, Prometheus"
+authors = ["Студент 2 <student2@example.com>"]
+readme = "README.md"
+packages = [{ include = "credit_monitoring_v2", from = "src" }]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+pandas = "^2.2"
+numpy = "^1.26"
+scipy = "^1.13"
+scikit-learn = "^1.5"
+catboost = "^1.2"
+evidently = "^0.7"
+fairlearn = "^0.10"
+prometheus-client = "^0.20"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.2"
+pre-commit = "^3.7"
+black = "^24.4"
+isort = "^5.13"
+flake8 = "^7.0"
+mypy = "^1.10"
+
+[tool.poetry.scripts]
+run-pipeline = "credit_monitoring_v2.cli:main"
+
+[tool.black]
+line-length = 100
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
