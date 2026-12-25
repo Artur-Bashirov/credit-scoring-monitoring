@@ -1,4 +1,4 @@
-"""Сквозной прогон: данные → модель → дрейф → fairness → метрики."""
+﻿"""Сквозной прогон: данные → модель → дрейф → fairness → метрики."""
 
 from __future__ import annotations
 
@@ -45,9 +45,10 @@ def run_pipeline(config: PipelineConfig | None = None) -> PipelineResult:
     initial = evaluate(dataset.y_test, baseline_pred)
 
     simulator = DriftSimulator(age_shift=cfg.age_shift, flip_prob=cfg.flip_prob, seed=cfg.seed)
-    production = simulator.simulate(dataset.X_test)
+    production = simulator.simulate(dataset.X_test, dataset.y_test)
+    y_test_for_eval = production.pop("_drifted_target", dataset.y_test)
     drifted_pred = model.predict(production)
-    drifted = evaluate(dataset.y_test, drifted_pred)
+    drifted = evaluate(y_test_for_eval, drifted_pred)
 
     detector = DriftDetector()
     drift_summary = detector.ks_check(dataset.X_test, production)

@@ -1,4 +1,4 @@
-"""Имитация продакшн-дрейфа и его детекция."""
+﻿"""Имитация продакшн-дрейфа и его детекция."""
 
 from __future__ import annotations
 
@@ -11,15 +11,15 @@ from scipy.stats import ks_2samp
 
 from credit_monitoring_v2.settings import DRIFT_FEATURE, NUMERIC_FEATURES
 
-SEX_FLIP = {"male": "female", "female": "male"}
 DRIFT_P_VALUE = 0.05
 
 
 @dataclass(slots=True)
 class DriftSimulator:
-    """Сдвигает age на age_shift и перемешивает часть значений пола.
+    """Сдвигает age на age_shift и инвертирует часть целевых меток.
 
-    seed фиксирован: прогон воспроизводим, отчёт и метрики не «пляшут» от запуска к запуску.
+    seed фиксирован: прогон воспроизводим, отчёт и метрики не «пляшут»
+    от запуска к запуску.
     """
 
     age_shift: float = 5.0
@@ -30,12 +30,30 @@ class DriftSimulator:
     def __post_init__(self) -> None:
         self.rng = np.random.default_rng(self.seed)
 
-    def simulate(self, X: pd.DataFrame) -> pd.DataFrame:
+    def simulate(self, X: pd.DataFrame, y: pd.Series | None = None) -> pd.DataFrame:
+        """Симулирует production-данные.
+
+        Args:
+            X: DataFrame с признаками.
+            y: Series с целевыми метками (опционально). Если передан,
+               инвертирует часть меток для симуляции concept drift.
+
+        Returns:
+            DataFrame с production-данными. Если y передан, изменённые
+            метки сохраняются в колонке '_drifted_target'.
+        """
         prod = X.copy().reset_index(drop=True)
+
+        # Сценарий 1: Data Drift — сдвиг признака age
         prod[DRIFT_FEATURE] = prod[DRIFT_FEATURE] + self.age_shift
 
-        mask = self.rng.random(len(prod)) < self.flip_prob
-        prod.loc[mask, "sex"] = prod.loc[mask, "sex"].map(SEX_FLIP).fillna(prod.loc[mask, "sex"])
+        # Сценарий 2: Concept Drift — инверсия части целевых меток
+        if y is not None:
+            mask = self.rng.random(len(prod)) < self.flip_prob
+            y_drifted = y.copy()
+            y_drifted[mask] = 1 - y_drifted[mask]
+            prod["_drifted_target"] = y_drifted
+
         return prod
 
 
