@@ -1,4 +1,4 @@
-﻿"""Сквозной прогон: данные → модель → дрейф → fairness → метрики."""
+"""Сквозной прогон: данные → модель → дрейф → fairness → метрики."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def run_pipeline(config: PipelineConfig | None = None) -> PipelineResult:
 
     simulator = DriftSimulator(age_shift=cfg.age_shift, flip_prob=cfg.flip_prob, seed=cfg.seed)
     production = simulator.simulate(dataset.X_test, dataset.y_test)
-    y_test_for_eval = production.pop("_drifted_target", dataset.y_test)
+    y_test_for_eval = production.pop("_drifted_target") if "_drifted_target" in production.columns else dataset.y_test
     drifted_pred = model.predict(production)
     drifted = evaluate(y_test_for_eval, drifted_pred)
 
@@ -58,10 +58,10 @@ def run_pipeline(config: PipelineConfig | None = None) -> PipelineResult:
         cfg.output_dir.mkdir(parents=True, exist_ok=True)
         report_path = detector.save_report(dataset.X_test, production, cfg.drift_report_path)
 
-    fairness = FairnessAuditor().audit(dataset.y_test, drifted_pred, production["sex"])
+    fairness = FairnessAuditor().audit(y_test_for_eval, drifted_pred, production["sex"])
 
     exporter = PrometheusExporter(metric_name=cfg.metric_name, port=cfg.metrics_port)
-    published = exporter.export_f1(dataset.y_test, drifted_pred)
+    published = exporter.export_f1(y_test_for_eval, drifted_pred)
 
     if cfg.start_metrics_server:
         exporter.start_server()
